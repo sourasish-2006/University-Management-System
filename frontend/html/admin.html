@@ -1,192 +1,385 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Maintainer Portal</title>
-    <!-- Modern Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/student.css"> <!-- Reusing structure styles -->
-    <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; color: #333; }
-        .admin-wrapper { max-width: 900px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 30px; }
-        .header h1 { font-family: 'Outfit', sans-serif; color: #0A2540; margin: 0; }
-        .nav-links a { text-decoration: none; color: #3b82f6; font-weight: 600; margin-left: 15px; }
-        
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; }
-        .card h2 { font-family: 'Outfit', sans-serif; color: #0A2540; font-size: 1.2rem; margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 15px; }
-        
-        form { display: flex; flex-direction: column; gap: 10px; }
-        form label { font-size: 14px; font-weight: 500; color: #475569; }
-        form input, form select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; font-family: 'Inter', sans-serif; }
-        form button { background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 10px; }
-        form button:hover { background: #2563eb; }
-        
-        .list-section { margin-top: 30px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 10px; border: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
-        th { background: #f1f5f9; font-weight: 600; }
-        
-        .status-msg { margin-top: 10px; font-size: 14px; font-weight: 500; }
-        .success { color: #10b981; }
-        .error { color: #ef4444; }
-    </style>
+    <title>Admin Portal — UniversityOS</title>
+    <link rel="stylesheet" href="../css/design-system.css">
+    <link rel="stylesheet" href="../css/admin.css">
 </head>
+
 <body>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Admin navigation">
+            <a href="home.html" class="brand">
+                <span class="brand-mark">U</span>
+                <span>
+                    <span class="brand-text">UniversityOS</span>
+                    <span class="brand-role">Admin Portal</span>
+                </span>
+            </a>
 
-    <div class="admin-wrapper">
-        <div class="header">
-            <h1>Maintainer Portal</h1>
-            <div class="nav-links">
-                <a href="login.html">Logout</a>
+            <button type="button" class="nav-item active" data-view="overview">Overview &amp; Analytics</button>
+            <button type="button" class="nav-item" data-view="students">Students</button>
+            <button type="button" class="nav-item" data-view="faculty">Faculty</button>
+            <button type="button" class="nav-item" data-view="departments">Departments</button>
+            <button type="button" class="nav-item" data-view="courses">Courses</button>
+            <button type="button" class="nav-item" data-view="timetable">Timetable</button>
+            <button type="button" class="nav-item" data-view="notifications">Notifications</button>
+            <button type="button" class="nav-item" data-view="users">User Accounts</button>
+            <button type="button" class="nav-item" data-view="cms">Landing CMS</button>
+            <button type="button" class="nav-item" data-view="settings">Settings</button>
+
+            <div class="sidebar-footer">
+                <a href="home.html" class="nav-item">← Public Home</a>
+                <button type="button" class="nav-item" id="logout-btn" style="color: #fca5a5;">Sign Out</button>
             </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <h1 class="topbar-title" id="page-title">Overview &amp; Analytics</h1>
+                </div>
+                <div class="topbar-user">
+                    <span id="current-user-label">Loading...</span>
+                    <span class="badge badge-blue">Admin</span>
+                </div>
+            </header>
+
+            <main class="main-content">
+                <!-- OVERVIEW -->
+                <section id="view-overview" class="portal-view">
+                    <div class="kpi-grid" id="admin-kpis"></div>
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Department Capacity</h2></div>
+                            <div id="dept-analytics-bars"><div class="loading-state"><span class="spinner"></span>Loading analytics...</div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Attendance &amp; Grade Distribution</h2></div>
+                            <div id="attendance-overview"></div>
+                            <div id="grade-overview" style="margin-top: 1.25rem;"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Recent Activity Log</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" id="refresh-overview-btn">Refresh</button>
+                        </div>
+                        <div id="recent-activity-list" class="activity-list"></div>
+                    </div>
+                </section>
+
+                <!-- STUDENTS -->
+                <section id="view-students" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Create Student</h2></div>
+                        <form id="student-form">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="stu-username">Username</label><input class="input" id="stu-username" required></div>
+                                <div class="form-group"><label for="stu-password">Initial Password</label><input class="input" type="password" id="stu-password" required minlength="8"></div>
+                                <div class="form-group"><label for="stu-regno">Registration No.</label><input class="input" id="stu-regno" required placeholder="UOS-2026-001"></div>
+                                <div class="form-group"><label for="stu-fullname">Full Name</label><input class="input" id="stu-fullname"></div>
+                                <div class="form-group"><label for="stu-email">Email</label><input class="input" type="email" id="stu-email"></div>
+                                <div class="form-group"><label for="stu-dept">Department</label><select class="input" id="stu-dept"></select></div>
+                                <div class="form-group"><label for="stu-program">Program</label><input class="input" id="stu-program" placeholder="B.Tech CSE"></div>
+                                <div class="form-group"><label for="stu-semester">Semester</label><input class="input" type="number" id="stu-semester" min="1" max="12" value="1"></div>
+                            </div>
+                            <div style="margin-top: 1rem; display: flex; gap: 0.75rem; align-items: center;">
+                                <button type="submit" class="btn btn-primary">Add Student</button>
+                                <div id="stu-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Student Directory</h2></div>
+                        <div class="toolbar">
+                            <input class="input" id="student-search" placeholder="Search name, reg no, email...">
+                            <button type="button" class="btn btn-secondary btn-sm" id="student-search-btn">Search</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Reg. No</th><th>Name</th><th>Department</th><th>Program</th><th>Sem</th><th>Actions</th></tr></thead>
+                                <tbody id="students-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div id="students-pagination" class="pagination"></div>
+                    </div>
+                </section>
+
+                <!-- FACULTY -->
+                <section id="view-faculty" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Create Faculty Member</h2></div>
+                        <form id="faculty-form">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="fac-username">Username</label><input class="input" id="fac-username" required></div>
+                                <div class="form-group"><label for="fac-password">Initial Password</label><input class="input" type="password" id="fac-password" required minlength="8"></div>
+                                <div class="form-group"><label for="fac-empid">Employee ID</label><input class="input" id="fac-empid" required placeholder="FAC-1001"></div>
+                                <div class="form-group"><label for="fac-fullname">Full Name</label><input class="input" id="fac-fullname"></div>
+                                <div class="form-group"><label for="fac-email">Email</label><input class="input" type="email" id="fac-email"></div>
+                                <div class="form-group"><label for="fac-dept">Department</label><select class="input" id="fac-dept"></select></div>
+                                <div class="form-group"><label for="fac-designation">Designation</label><input class="input" id="fac-designation" placeholder="Assistant Professor"></div>
+                                <div class="form-group"><label for="fac-office">Office</label><input class="input" id="fac-office" placeholder="Block B-201"></div>
+                            </div>
+                            <div style="margin-top: 1rem; display: flex; gap: 0.75rem; align-items: center;">
+                                <button type="submit" class="btn btn-primary">Add Faculty</button>
+                                <div id="fac-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Faculty Directory</h2></div>
+                        <div class="toolbar">
+                            <input class="input" id="faculty-search" placeholder="Search name, employee ID...">
+                            <button type="button" class="btn btn-secondary btn-sm" id="faculty-search-btn">Search</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Emp. ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Courses</th><th>Actions</th></tr></thead>
+                                <tbody id="faculty-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div id="faculty-pagination" class="pagination"></div>
+                    </div>
+                </section>
+
+                <!-- DEPARTMENTS -->
+                <section id="view-departments" class="portal-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Add Department</h2></div>
+                            <form id="dept-form">
+                                <div class="form-group"><label for="dept-code">Code</label><input class="input" id="dept-code" placeholder="e.g. CSE"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="dept-name">Department Name</label><input class="input" id="dept-name" required placeholder="Computer Science & Engineering"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="dept-head">Head of Department</label><input class="input" id="dept-head" placeholder="Dr. Ada Lovelace"></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Department</button>
+                                <div id="dept-msg" class="status-msg"></div>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Existing Departments</h2></div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead><tr><th>Code</th><th>Name</th><th>Head</th><th>Courses</th><th>Action</th></tr></thead>
+                                    <tbody id="dept-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COURSES -->
+                <section id="view-courses" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Add Course</h2></div>
+                        <form id="course-form">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="course-code">Course Code</label><input class="input" id="course-code" required placeholder="CS201"></div>
+                                <div class="form-group"><label for="course-title">Title</label><input class="input" id="course-title" required placeholder="Data Structures"></div>
+                                <div class="form-group"><label for="course-credits">Credits</label><input class="input" type="number" id="course-credits" required min="1" max="12" value="3"></div>
+                                <div class="form-group"><label for="course-semester">Semester</label><input class="input" type="number" id="course-semester" min="1" max="12" value="1"></div>
+                                <div class="form-group"><label for="course-dept">Department</label><select class="input" id="course-dept" required></select></div>
+                                <div class="form-group"><label for="course-faculty">Assigned Faculty</label><select class="input" id="course-faculty"></select></div>
+                            </div>
+                            <div style="margin-top:1rem; display:flex; gap:0.75rem; align-items:center;">
+                                <button type="submit" class="btn btn-primary">Save Course</button>
+                                <div id="course-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Course Catalog</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Department</th><th>Faculty</th><th>Enrolled</th><th>Action</th></tr></thead>
+                                <tbody id="course-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TIMETABLE -->
+                <section id="view-timetable" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Schedule Timetable Slot (Conflict-Checked)</h2></div>
+                        <form id="timetable-form">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="tt-course">Course</label><select class="input" id="tt-course" required></select></div>
+                                <div class="form-group"><label for="tt-faculty">Faculty (Optional)</label><select class="input" id="tt-faculty"></select></div>
+                                <div class="form-group"><label for="tt-day">Day</label>
+                                    <select class="input" id="tt-day" required>
+                                        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                                        <option>Thursday</option><option>Friday</option><option>Saturday</option>
+                                    </select>
+                                </div>
+                                <div class="form-group"><label for="tt-start">Start Time</label><input class="input" type="time" id="tt-start" required value="09:00"></div>
+                                <div class="form-group"><label for="tt-end">End Time</label><input class="input" type="time" id="tt-end" required value="10:00"></div>
+                                <div class="form-group"><label for="tt-room">Classroom</label><input class="input" id="tt-room" required placeholder="LH-101"></div>
+                                <div class="form-group"><label for="tt-term">Academic Term</label><input class="input" id="tt-term" value="2026-27-S1" required></div>
+                            </div>
+                            <div style="margin-top:1rem; display:flex; gap:0.75rem; align-items:center;">
+                                <button type="submit" class="btn btn-primary">Add Slot</button>
+                                <div id="tt-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                            <div id="tt-conflicts" class="conflict-box hidden"></div>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Master Timetable</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Faculty</th><th>Classroom</th><th>Term</th><th>Action</th></tr></thead>
+                                <tbody id="timetable-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- NOTIFICATIONS -->
+                <section id="view-notifications" class="portal-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Publish Announcement</h2></div>
+                            <form id="notif-form">
+                                <div class="form-group"><label for="notif-title">Title</label><input class="input" id="notif-title" required></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="notif-target">Audience</label>
+                                    <select class="input" id="notif-target">
+                                        <option value="">All Users</option>
+                                        <option value="student">Students Only</option>
+                                        <option value="faculty">Faculty Only</option>
+                                        <option value="admin">Admins Only</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="notif-category">Category</label>
+                                    <select class="input" id="notif-category">
+                                        <option value="announcement">Announcement</option>
+                                        <option value="exam">Examination</option>
+                                        <option value="assignment">Assignment</option>
+                                        <option value="system">System</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="notif-message">Message</label><textarea class="input" id="notif-message" required></textarea></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Send Notification</button>
+                                <div id="notif-msg" class="status-msg"></div>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Sent Notifications</h2></div>
+                            <div id="admin-notifications-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- USERS -->
+                <section id="view-users" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>User Accounts</h2></div>
+                        <div class="toolbar">
+                            <input class="input" id="user-search" placeholder="Search username, email...">
+                            <select class="input" id="user-role-filter" style="max-width:160px;">
+                                <option value="">All Roles</option>
+                                <option value="admin">Admin</option>
+                                <option value="faculty">Faculty</option>
+                                <option value="student">Student</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm" id="user-filter-btn">Apply</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                                <tbody id="users-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div id="users-pagination" class="pagination"></div>
+                    </div>
+                </section>
+
+                <!-- CMS -->
+                <section id="view-cms" class="portal-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Landing Page Sections</h2></div>
+                            <form id="cms-section-form">
+                                <div class="form-group"><label for="section-title">Section Title</label><input class="input" id="section-title" required placeholder="e.g. Admissions"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="section-order">Display Order</label><input class="input" type="number" id="section-order" value="0" min="0"></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Section</button>
+                                <div id="cms-section-msg" class="status-msg"></div>
+                            </form>
+                            <div class="table-wrap" style="margin-top:1rem;">
+                                <table class="data-table">
+                                    <thead><tr><th>ID</th><th>Title</th><th>Order</th><th>Action</th></tr></thead>
+                                    <tbody id="cms-section-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h2>Navigation Section Items</h2></div>
+                            <form id="cms-item-form">
+                                <div class="form-group"><label for="item-section">Parent Section</label><select class="input" id="item-section" required></select></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="item-title">Item Title</label><input class="input" id="item-title" required placeholder="B.Tech CSE"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="item-link">Link URL</label><input class="input" id="item-link" required placeholder="https://... or #section"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="item-order">Display Order</label><input class="input" type="number" id="item-order" value="0" min="0"></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Item</button>
+                                <div id="cms-item-msg" class="status-msg"></div>
+                            </form>
+                            <div class="table-wrap" style="margin-top:1rem;">
+                                <table class="data-table">
+                                    <thead><tr><th>Title</th><th>Link</th><th>Section</th><th>Action</th></tr></thead>
+                                    <tbody id="cms-item-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SETTINGS -->
+                <section id="view-settings" class="portal-view hidden">
+                    <div class="card" style="max-width: 560px;">
+                        <div class="card-header"><h2>Profile &amp; Password Settings</h2></div>
+                        <form id="settings-form">
+                            <div class="form-group"><label for="set-fullname">Full Name</label><input class="input" id="set-fullname"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="set-email">Email</label><input class="input" type="email" id="set-email"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-username">New Username</label><input class="input" id="new-username" placeholder="Leave blank to keep current"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="current-password">Current Password (required to change password)</label><input class="input" type="password" id="current-password"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-password">New Password</label><input class="input" type="password" id="new-password" minlength="8" placeholder="Min 8 chars, letter + number"></div>
+                            <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Update Profile</button>
+                            <div id="settings-msg" class="status-msg"></div>
+                        </form>
+                    </div>
+                </section>
+            </main>
         </div>
+    </div>
 
-        <p style="color: #64748b; margin-bottom: 30px;">Add and manage core university information here. Data is saved directly to the SQLite database via the Flask backend.</p>
-
-        <div class="dashboard-grid">
-            <!-- Add Department Form -->
-            <div class="card">
-                <h2>Add Department</h2>
-                <form id="dept-form">
-                    <label for="dept-name">Department Name</label>
-                    <input type="text" id="dept-name" required placeholder="e.g. Computer Science">
-                    
-                    <label for="dept-head">Head of Department</label>
-                    <input type="text" id="dept-head" placeholder="e.g. Dr. Alan Turing">
-                    
-                    <button type="submit">Save Department</button>
-                    <div id="dept-msg" class="status-msg"></div>
-                </form>
-            </div>
-
-            <!-- Add Course Form -->
-            <div class="card">
-                <h2>Add Course</h2>
-                <form id="course-form">
-                    <label for="course-code">Course Code</label>
-                    <input type="text" id="course-code" required placeholder="e.g. CS101">
-                    
-                    <label for="course-title">Course Title</label>
-                    <input type="text" id="course-title" required placeholder="e.g. Intro to Programming">
-                    
-                    <label for="course-credits">Credits</label>
-                    <input type="number" id="course-credits" required min="1" max="5" value="3">
-                    
-                    <label for="course-dept">Department</label>
-                    <select id="course-dept" required>
-                        <option value="">Loading departments...</option>
-                    </select>
-
-                    <button type="submit">Save Course</button>
-                    <div id="course-msg" class="status-msg"></div>
-                </form>
-            </div>
+    <!-- Enroll Student Modal -->
+    <div id="enroll-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <h3>Enroll Student in Course</h3>
+            <p id="enroll-student-label" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;"></p>
+            <form id="enroll-form">
+                <input type="hidden" id="enroll-student-id">
+                <div class="form-group"><label for="enroll-course">Course</label><select class="input" id="enroll-course" required></select></div>
+                <div class="form-group" style="margin-top:0.75rem;"><label for="enroll-term">Academic Term</label><input class="input" id="enroll-term" value="2026-27-S1" required></div>
+                <div id="enroll-msg" class="status-msg"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="close-enroll-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Enroll</button>
+                </div>
+            </form>
         </div>
-
-        <!-- Data Viewer -->
-        <div class="dashboard-grid" style="margin-top: 20px;">
-            <div class="card">
-                <h2>Existing Departments</h2>
-                <table>
-                    <thead>
-                        <tr><th>ID</th><th>Name</th><th>Head</th></tr>
-                    </thead>
-                    <tbody id="dept-list">
-                        <tr><td colspan="3">Loading...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="card">
-                <h2>Existing Courses</h2>
-                <table>
-                    <thead>
-                        <tr><th>Code</th><th>Title</th><th>Credits</th></tr>
-                    </thead>
-                    <tbody id="course-list">
-                        <tr><td colspan="3">Loading...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Site Content Management (CMS) -->
-        <div class="dashboard-grid" style="margin-top: 20px;">
-            <div class="card">
-                <h2>Add Landing Page Section</h2>
-                <form id="cms-section-form">
-                    <label for="section-title">Section Title</label>
-                    <input type="text" id="section-title" required placeholder="e.g. Admission">
-                    
-                    <label for="section-order">Display Order</label>
-                    <input type="number" id="section-order" value="0">
-                    
-                    <button type="submit">Save Section</button>
-                    <div id="cms-section-msg" class="status-msg"></div>
-                </form>
-                
-                <h3 style="margin-top:20px; font-family:'Outfit', sans-serif;">Existing Sections</h3>
-                <table>
-                    <thead><tr><th>ID</th><th>Title</th><th>Order</th><th>Action</th></tr></thead>
-                    <tbody id="cms-section-list"><tr><td colspan="4">Loading...</td></tr></tbody>
-                </table>
-            </div>
-
-            <div class="card">
-                <h2>Add Section Item (Link)</h2>
-                <form id="cms-item-form">
-                    <label for="item-section">Parent Section</label>
-                    <select id="item-section" required>
-                        <option value="">Loading sections...</option>
-                    </select>
-
-                    <label for="item-title">Item Title</label>
-                    <input type="text" id="item-title" required placeholder="e.g. B.S. Computer Science">
-                    
-                    <label for="item-link">Link URL</label>
-                    <input type="text" id="item-link" required placeholder="e.g. #bscs">
-                    
-                    <label for="item-order">Display Order</label>
-                    <input type="number" id="item-order" value="0">
-                    
-                    <button type="submit">Save Item</button>
-                    <div id="cms-item-msg" class="status-msg"></div>
-                </form>
-                
-                <h3 style="margin-top:20px; font-family:'Outfit', sans-serif;">Existing Items</h3>
-                <table>
-                    <thead><tr><th>Title</th><th>Link</th><th>Section ID</th><th>Action</th></tr></thead>
-                    <tbody id="cms-item-list"><tr><td colspan="4">Loading...</td></tr></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Profile Settings -->
-        <div class="dashboard-grid" style="margin-top: 20px;">
-            <div class="card">
-                <h2>Profile Settings</h2>
-                <form id="settings-form">
-                    <label for="new-username">New Username</label>
-                    <input type="text" id="new-username" placeholder="Leave blank to keep current">
-                    
-                    <label for="new-password">New Password</label>
-                    <input type="password" id="new-password" placeholder="Leave blank to keep current">
-                    
-                    <button type="submit">Update Credentials</button>
-                    <div id="settings-msg" class="status-msg"></div>
-                </form>
-            </div>
-        </div>
-
     </div>
 
     <script src="../js/auth.js"></script>
     <script src="../js/admin.js"></script>
     <script src="../js/admin_cms.js"></script>
 </body>
+
 </html>

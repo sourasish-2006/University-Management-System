@@ -4,105 +4,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Page</title>
+    <title>Student Portal — UniversityOS</title>
+    <link rel="stylesheet" href="../css/design-system.css">
     <link rel="stylesheet" href="../css/student.css">
 </head>
 
 <body>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Student navigation">
+            <a href="home.html" class="brand">
+                <span class="brand-mark">U</span>
+                <span>
+                    <span class="brand-text">UniversityOS</span>
+                    <span class="brand-role">Student Portal</span>
+                </span>
+            </a>
 
-    <div class="content-wrapper">
-        <div class="header-simple">
-            <div class="logo">UMS</div>
-            <a href="home.html" class="back-link">← Back to Home</a>
-        </div>
-        
-        <h1>Welcome to Student Page</h1>
-        <p>Please select an option from your account menu below.</p>
+            <button type="button" class="nav-item active" data-view="overview">Overview</button>
+            <button type="button" class="nav-item" data-view="courses">My Courses</button>
+            <button type="button" class="nav-item" data-view="attendance">Attendance</button>
+            <button type="button" class="nav-item" data-view="assignments">Assignments</button>
+            <button type="button" class="nav-item" data-view="results">Exam Results</button>
+            <button type="button" class="nav-item" data-view="timetable">Timetable</button>
+            <button type="button" class="nav-item" data-view="notifications">Notifications</button>
+            <button type="button" class="nav-item" data-view="settings">Settings</button>
 
-        <div class="menu-grid" id="main-menu">
-            <a href="#dashboard" class="menu-card">
-                <h3>Dashboard</h3>
-            </a>
-            <a href="#results" class="menu-card">
-                <h3>Results</h3>
-            </a>
-            <a href="#attendance" class="menu-card">
-                <h3>Attendance</h3>
-            </a>
-            <a href="#settings" class="menu-card">
-                <h3>Settings</h3>
-            </a>
-            <a href="home.html" class="menu-card logout">
-                <h3>Logout</h3>
-            </a>
-        </div>
-
-        <!-- Dashboard View -->
-        <div id="dashboard-view" class="feature-view hidden">
-            <h2>Your Dashboard</h2>
-            <div class="info-card">
-                <p><strong>Program:</strong> Bachelor of Technology</p>
-                <p><strong>Semester:</strong> 6th Semester</p>
-                <p><strong>Status:</strong> Enrolled</p>
+            <div class="sidebar-footer">
+                <a href="home.html" class="nav-item">← Public Home</a>
+                <button type="button" class="nav-item" id="logout-btn" style="color: #fca5a5;">Sign Out</button>
             </div>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
-        <!-- Results View -->
-        <div id="results-view" class="feature-view hidden">
-            <h2>Exam Results</h2>
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Subject</th>
-                        <th>Grade</th>
-                        <th>Credits</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Data Structures</td>
-                        <td>A</td>
-                        <td>4</td>
-                    </tr>
-                    <tr>
-                        <td>Database Management</td>
-                        <td>B+</td>
-                        <td>3</td>
-                    </tr>
-                </tbody>
-            </table>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <h1 class="topbar-title" id="page-title">Student Overview</h1>
+                </div>
+                <div class="topbar-user">
+                    <span id="current-user-label">Loading...</span>
+                    <span class="badge badge-amber">Student</span>
+                </div>
+            </header>
 
-        <!-- Attendance View -->
-        <div id="attendance-view" class="feature-view hidden">
-            <h2>Attendance Record</h2>
-            <div class="progress-container">
-                <div class="progress-bar" style="width: 85%;">85%</div>
-            </div>
-            <p>You have attended 85% of your classes this semester.</p>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+            <main class="main-content">
+                <!-- OVERVIEW -->
+                <section id="view-overview" class="portal-view">
+                    <div class="kpi-grid" id="student-kpis"></div>
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Student Profile</h2></div>
+                            <div id="student-profile-box"><div class="loading-state"><span class="spinner"></span>Loading...</div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Upcoming Deadlines &amp; Exams</h2></div>
+                            <div id="student-upcoming-box"></div>
+                        </div>
+                    </div>
+                </section>
 
-        <!-- Settings View -->
-        <div id="settings-view" class="feature-view hidden">
-            <h2>Profile Settings</h2>
-            <div class="info-card">
-                <form id="settings-form" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-                    <label for="new-username" style="font-weight: 600; color: #475569;">New Username</label>
-                    <input type="text" id="new-username" placeholder="Leave blank to keep current" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                    
-                    <label for="new-password" style="font-weight: 600; color: #475569;">New Password</label>
-                    <input type="password" id="new-password" placeholder="Leave blank to keep current" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                    
-                    <button type="submit" style="background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 10px;">Update Credentials</button>
-                    <div id="settings-msg" class="status-msg" style="margin-top: 10px; font-size: 14px; font-weight: 500;"></div>
-                </form>
-            </div>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+                <!-- COURSES -->
+                <section id="view-courses" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>Enrolled Courses</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Code</th><th>Course Title</th><th>Credits</th><th>Term</th><th>Status</th></tr></thead>
+                                <tbody id="student-courses-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
 
+                <!-- ATTENDANCE -->
+                <section id="view-attendance" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Attendance Health</h2></div>
+                        <div id="student-attendance-summary"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Attendance History</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Date</th><th>Course</th><th>Status</th><th>Remarks</th></tr></thead>
+                                <tbody id="student-attendance-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ASSIGNMENTS -->
+                <section id="view-assignments" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>Course Assignments</h2></div>
+                        <div id="student-assignments-list"></div>
+                    </div>
+                </section>
+
+                <!-- RESULTS -->
+                <section id="view-results" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Published Examination Results</h2>
+                            <span class="badge badge-blue" id="student-gpa-badge">GPA: —</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Subject / Exam</th><th>Semester</th><th>Marks</th><th>Grade</th><th>Credits</th></tr></thead>
+                                <tbody id="student-results-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TIMETABLE -->
+                <section id="view-timetable" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>Weekly Timetable</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Faculty</th><th>Classroom</th></tr></thead>
+                                <tbody id="student-timetable-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- NOTIFICATIONS -->
+                <section id="view-notifications" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>Notifications &amp; Announcements</h2></div>
+                        <div id="student-notifications-list"></div>
+                    </div>
+                </section>
+
+                <!-- SETTINGS -->
+                <section id="view-settings" class="portal-view hidden">
+                    <div class="card" style="max-width: 560px;">
+                        <div class="card-header"><h2>Profile &amp; Password Settings</h2></div>
+                        <form id="settings-form">
+                            <div class="form-group"><label for="set-fullname">Full Name</label><input class="input" id="set-fullname"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="set-email">Email</label><input class="input" type="email" id="set-email"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-username">New Username</label><input class="input" id="new-username" placeholder="Leave blank to keep current"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="current-password">Current Password (for password change)</label><input class="input" type="password" id="current-password"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-password">New Password</label><input class="input" type="password" id="new-password" minlength="8"></div>
+                            <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Update Profile</button>
+                            <div id="settings-msg" class="status-msg"></div>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Submit Assignment Modal -->
+    <div id="submit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <h3 id="submit-modal-title">Submit Assignment</h3>
+            <form id="submit-assignment-form">
+                <input type="hidden" id="submit-asg-id">
+                <div class="form-group"><label for="submit-content">Response / Notes</label><textarea class="input" id="submit-content" placeholder="Summarize your solution or paste text"></textarea></div>
+                <div class="form-group" style="margin-top:0.75rem;"><label for="submit-url">Submission URL (Optional HTTPS link)</label><input class="input" type="url" id="submit-url" placeholder="https://github.com/..."></div>
+                <div id="submit-msg" class="status-msg"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="close-submit-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Work</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script src="../js/auth.js"></script>

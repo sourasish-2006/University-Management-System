@@ -4,115 +4,290 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Faculty Page</title>
+    <title>Faculty Portal — UniversityOS</title>
+    <link rel="stylesheet" href="../css/design-system.css">
     <link rel="stylesheet" href="../css/faculty.css">
 </head>
 
 <body>
-    <div class="content-wrapper">
-        <div class="header-simple">
-            <div class="logo">UMS</div>
-            <a href="home.html" class="back-link">← Back to Home</a>
-        </div>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Faculty navigation">
+            <a href="home.html" class="brand">
+                <span class="brand-mark">U</span>
+                <span>
+                    <span class="brand-text">UniversityOS</span>
+                    <span class="brand-role">Faculty Portal</span>
+                </span>
+            </a>
 
-        <h1>Welcome to Faculty Page</h1>
-        <p>Please select an option from your account menu below.</p>
+            <button type="button" class="nav-item active" data-view="overview">Overview</button>
+            <button type="button" class="nav-item" data-view="courses">Courses &amp; Students</button>
+            <button type="button" class="nav-item" data-view="attendance">Attendance</button>
+            <button type="button" class="nav-item" data-view="assignments">Assignments</button>
+            <button type="button" class="nav-item" data-view="exams">Exams &amp; Results</button>
+            <button type="button" class="nav-item" data-view="timetable">Timetable</button>
+            <button type="button" class="nav-item" data-view="notifications">Notifications</button>
+            <button type="button" class="nav-item" data-view="settings">Settings</button>
 
-        <!-- Students View -->
-        <div id="students-view" class="feature-view hidden">
-            <h2>Your Students</h2>
-            <div class="info-card">
-                <p>List of students enrolled in your courses.</p>
-                <ul>
-                    <li>Jane Doe - Database Systems</li>
-                    <li>Mark Smith - Software Engineering</li>
-                </ul>
+            <div class="sidebar-footer">
+                <a href="home.html" class="nav-item">← Public Home</a>
+                <button type="button" class="nav-item" id="logout-btn" style="color: #fca5a5;">Sign Out</button>
             </div>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
-        <!-- Settings View -->
-        <div id="settings-view" class="feature-view hidden">
-            <h2>Profile Settings</h2>
-            <div class="info-card">
-                <form id="settings-form" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-                    <label for="new-username" style="font-weight: 600; color: #475569;">New Username</label>
-                    <input type="text" id="new-username" placeholder="Leave blank to keep current" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                    
-                    <label for="new-password" style="font-weight: 600; color: #475569;">New Password</label>
-                    <input type="password" id="new-password" placeholder="Leave blank to keep current" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px;">
-                    
-                    <button type="submit" style="background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 10px;">Update Credentials</button>
-                    <div id="settings-msg" class="status-msg" style="margin-top: 10px; font-size: 14px; font-weight: 500;"></div>
-                </form>
-            </div>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <h1 class="topbar-title" id="page-title">Faculty Overview</h1>
+                </div>
+                <div class="topbar-user">
+                    <span id="current-user-label">Loading...</span>
+                    <span class="badge badge-green">Faculty</span>
+                </div>
+            </header>
 
-        <!-- Upload Results View -->
-        <div id="upload-results-view" class="feature-view hidden">
-            <h2>Upload Examination Results</h2>
-            <div class="info-card">
-                <form id="results-form" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-                    
-                    <label for="res-level" style="font-weight: 600; color: #475569;">Parent Level (UG/PG)</label>
-                    <select id="res-level" required style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit;">
-                        <option value="">Select Level</option>
-                        <option value="UG">Undergraduate (UG)</option>
-                        <option value="PG">Postgraduate (PG)</option>
-                    </select>
+            <main class="main-content">
+                <!-- OVERVIEW -->
+                <section id="view-overview" class="portal-view">
+                    <div class="kpi-grid" id="faculty-kpis"></div>
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Profile Summary</h2></div>
+                            <div id="faculty-profile-summary"><div class="loading-state"><span class="spinner"></span>Loading...</div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Upcoming Examinations</h2></div>
+                            <div id="faculty-upcoming-exams"></div>
+                        </div>
+                    </div>
+                </section>
 
-                    <label for="res-program" style="font-weight: 600; color: #475569;">Program / Department</label>
-                    <select id="res-program" required style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit;">
-                        <option value="">Select Program</option>
-                        <option value="BSc">B.Sc.</option>
-                        <option value="BA">B.A.</option>
-                        <option value="BTech">B.Tech.</option>
-                        <option value="BCom">B.Com.</option>
-                        <option value="BALLB">B.A. LL.B.</option>
-                        <option value="MSc">M.Sc.</option>
-                        <option value="MTech">M.Tech.</option>
-                        <option value="MBA">MBA</option>
-                    </select>
-                    
-                    <label for="res-title" style="font-weight: 600; color: #475569;">Result Title (e.g. Semester 1 Final)</label>
-                    <input type="text" id="res-title" required placeholder="Enter result title" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit;">
-                    
-                    <label for="res-link" style="font-weight: 600; color: #475569;">Result Link (Drive URL, PDF Link)</label>
-                    <input type="url" id="res-link" required placeholder="https://..." style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit;">
-                    
-                    <button type="submit" style="background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 10px;">Upload Result</button>
-                    <div id="results-msg" class="status-msg" style="margin-top: 10px; font-size: 14px; font-weight: 500;"></div>
-                </form>
-            </div>
-            <button class="btn-back-menu">Back to Menu</button>
-        </div>
+                <!-- COURSES & STUDENTS -->
+                <section id="view-courses" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Assigned Courses</h2></div>
+                        <div id="faculty-courses-grid" class="course-chip-grid"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Enrolled Students</h2></div>
+                        <div class="toolbar">
+                            <select class="input" id="students-course-filter"></select>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Reg. No</th><th>Student</th><th>Program</th><th>Term</th><th>Status</th></tr></thead>
+                                <tbody id="faculty-students-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
 
-        <div class="menu-grid">
-            <a href="#dashboard" class="menu-card">
-                <h3>Dashboard</h3>
-            </a>
-            <a href="#attendance" class="menu-card">
-                <h3>Attendance</h3>
-            </a>
-            <a href="#faculty-profile" class="menu-card">
-                <h3>Faculty Profile</h3>
-            </a>
-            <a href="#students" class="menu-card">
-                <h3>Students</h3>
-            </a>
-            <a href="#upload-results" class="menu-card">
-                <h3>Upload Results</h3>
-            </a>
-            <a href="#settings" class="menu-card">
-                <h3>Settings</h3>
-            </a>
-            <a href="home.html" class="menu-card logout">
-                <h3>Logout</h3>
-            </a>
+                <!-- ATTENDANCE -->
+                <section id="view-attendance" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Mark Bulk Attendance</h2></div>
+                        <div class="toolbar">
+                            <select class="input" id="att-course"></select>
+                            <input type="date" class="input" id="att-date">
+                            <button type="button" class="btn btn-secondary btn-sm" id="load-att-roster-btn">Load Roster</button>
+                        </div>
+                        <form id="bulk-att-form">
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead><tr><th>Reg. No</th><th>Student</th><th>Status</th><th>Remarks</th></tr></thead>
+                                    <tbody id="att-roster-tbody"><tr><td colspan="4" class="empty-state">Select a course and date, then click Load Roster.</td></tr></tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top:1rem; display:flex; gap:0.75rem; align-items:center;">
+                                <button type="submit" class="btn btn-primary">Save Attendance</button>
+                                <div id="att-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Course Attendance Report</h2></div>
+                        <div id="att-report-container"><div class="empty-state">Load a course roster above to view attendance percentages.</div></div>
+                    </div>
+                </section>
+
+                <!-- ASSIGNMENTS -->
+                <section id="view-assignments" class="portal-view hidden">
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header"><h2>Create Assignment</h2></div>
+                        <form id="assignment-form">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="asg-course">Course</label><select class="input" id="asg-course" required></select></div>
+                                <div class="form-group"><label for="asg-title">Title</label><input class="input" id="asg-title" required></div>
+                                <div class="form-group"><label for="asg-due">Due Date</label><input class="input" type="datetime-local" id="asg-due" required></div>
+                                <div class="form-group"><label for="asg-max">Max Score</label><input class="input" type="number" id="asg-max" min="1" value="100" required></div>
+                                <div class="form-group full"><label for="asg-desc">Instructions</label><textarea class="input" id="asg-desc"></textarea></div>
+                            </div>
+                            <div style="margin-top:1rem; display:flex; gap:0.75rem; align-items:center;">
+                                <button type="submit" class="btn btn-primary">Publish Assignment</button>
+                                <div id="asg-msg" class="status-msg" style="margin:0;"></div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Assignments</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Title</th><th>Course</th><th>Due Date</th><th>Submissions</th><th>Actions</th></tr></thead>
+                                <tbody id="assignments-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card hidden" id="submissions-card" style="margin-top: 1.25rem;">
+                        <div class="card-header">
+                            <h2 id="submissions-heading">Submissions</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" id="close-submissions-btn">Close</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Student</th><th>Submitted</th><th>Content / Link</th><th>Status</th><th>Grade</th></tr></thead>
+                                <tbody id="submissions-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- EXAMS & RESULTS -->
+                <section id="view-exams" class="portal-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Schedule Examination</h2></div>
+                            <form id="exam-form">
+                                <div class="form-grid">
+                                    <div class="form-group"><label for="exam-course">Course</label><select class="input" id="exam-course" required></select></div>
+                                    <div class="form-group"><label for="exam-title">Title</label><input class="input" id="exam-title" required placeholder="Midterm Exam"></div>
+                                    <div class="form-group"><label for="exam-type">Type</label>
+                                        <select class="input" id="exam-type">
+                                            <option value="midterm">Midterm</option>
+                                            <option value="final">Final</option>
+                                            <option value="quiz">Quiz</option>
+                                            <option value="practical">Practical</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label for="exam-date">Date</label><input class="input" type="date" id="exam-date" required></div>
+                                    <div class="form-group"><label for="exam-start">Start</label><input class="input" type="time" id="exam-start" required value="10:00"></div>
+                                    <div class="form-group"><label for="exam-end">End</label><input class="input" type="time" id="exam-end" required value="12:00"></div>
+                                    <div class="form-group"><label for="exam-room">Room</label><input class="input" id="exam-room" placeholder="Hall A"></div>
+                                    <div class="form-group"><label for="exam-max">Max Marks</label><input class="input" type="number" id="exam-max" value="100" min="1"></div>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Schedule Exam</button>
+                                <div id="exam-msg" class="status-msg"></div>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h2>Upload Result Circular (PDF Link)</h2></div>
+                            <form id="results-form">
+                                <div class="form-group"><label for="res-level">Level</label>
+                                    <select class="input" id="res-level" required>
+                                        <option value="UG">Undergraduate (UG)</option>
+                                        <option value="PG">Postgraduate (PG)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="res-program">Program</label>
+                                    <select class="input" id="res-program" required>
+                                        <option value="BTech">B.Tech.</option><option value="BSc">B.Sc.</option>
+                                        <option value="BA">B.A.</option><option value="BCom">B.Com.</option>
+                                        <option value="MTech">M.Tech.</option><option value="MSc">M.Sc.</option>
+                                        <option value="MBA">MBA</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="res-title">Result Title</label><input class="input" id="res-title" required placeholder="Semester 1 Final"></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="res-link">HTTPS URL</label><input class="input" type="url" id="res-link" required placeholder="https://..."></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Upload Circular</button>
+                                <div id="results-msg" class="status-msg"></div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Scheduled Examinations</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Exam</th><th>Course</th><th>Date &amp; Time</th><th>Room</th><th>Status</th><th>Actions</th></tr></thead>
+                                <tbody id="exams-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card hidden" id="record-marks-card" style="margin-top: 1.25rem;">
+                        <div class="card-header">
+                            <h2 id="marks-heading">Record Student Marks</h2>
+                            <button type="button" class="btn btn-secondary btn-sm" id="close-marks-btn">Close</button>
+                        </div>
+                        <form id="marks-form">
+                            <input type="hidden" id="marks-exam-id">
+                            <div class="form-grid">
+                                <div class="form-group"><label for="marks-student">Student</label><select class="input" id="marks-student" required></select></div>
+                                <div class="form-group"><label for="marks-value">Marks Obtained</label><input class="input" type="number" step="0.5" min="0" id="marks-value" required></div>
+                                <div class="form-group"><label for="marks-remarks">Remarks</label><input class="input" id="marks-remarks"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Marks</button>
+                            <div id="marks-msg" class="status-msg"></div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- TIMETABLE -->
+                <section id="view-timetable" class="portal-view hidden">
+                    <div class="card">
+                        <div class="card-header"><h2>Teaching Timetable</h2></div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Classroom</th><th>Term</th></tr></thead>
+                                <tbody id="faculty-timetable-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- NOTIFICATIONS -->
+                <section id="view-notifications" class="portal-view hidden">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h2>Post Announcement</h2></div>
+                            <form id="fac-notif-form">
+                                <div class="form-group"><label for="fnotif-title">Title</label><input class="input" id="fnotif-title" required></div>
+                                <div class="form-group" style="margin-top:0.75rem;"><label for="fnotif-message">Message</label><textarea class="input" id="fnotif-message" required></textarea></div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Send to Students</button>
+                                <div id="fnotif-msg" class="status-msg"></div>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h2>Inbox</h2></div>
+                            <div id="faculty-notifications-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SETTINGS -->
+                <section id="view-settings" class="portal-view hidden">
+                    <div class="card" style="max-width: 560px;">
+                        <div class="card-header"><h2>Profile &amp; Password Settings</h2></div>
+                        <form id="settings-form">
+                            <div class="form-group"><label for="set-fullname">Full Name</label><input class="input" id="set-fullname"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="set-email">Email</label><input class="input" type="email" id="set-email"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-username">New Username</label><input class="input" id="new-username" placeholder="Leave blank to keep current"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="current-password">Current Password (for password change)</label><input class="input" type="password" id="current-password"></div>
+                            <div class="form-group" style="margin-top:0.75rem;"><label for="new-password">New Password</label><input class="input" type="password" id="new-password" minlength="8"></div>
+                            <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Update Profile</button>
+                            <div id="settings-msg" class="status-msg"></div>
+                        </form>
+                    </div>
+                </section>
+            </main>
         </div>
     </div>
-    
+
     <script src="../js/auth.js"></script>
     <script src="../js/faculty.js"></script>
 </body>

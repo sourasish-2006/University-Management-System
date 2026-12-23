@@ -1,282 +1,264 @@
+"""UniversityOS Flask application factory, CLI commands, and WSGI entry point."""
+
 import os
 import sys
+from pathlib import Path
 
-# Configure paths
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+BASE_DIR = Path(__file__).resolve().parents[2]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-from backend.python_service.models import db, Department, Course, User, LandingPageSection, LandingPageItem, ExaminationResult
-DB_DIR = os.path.join(BASE_DIR, 'database')
-if os.environ.get('VERCEL') == '1':
-    # Vercel is read-only, must use /tmp
-    DB_PATH = '/tmp/ums.db'
-else:
-    try:
-        os.makedirs(DB_DIR, exist_ok=True)
-        DB_PATH = os.path.join(DB_DIR, 'ums.db')
-    except OSError:
-        DB_PATH = '/tmp/ums.db'
+import click  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
+from flask import Flask, send_from_directory  # noqa: E402
 
-app = Flask(__name__)
-# Enable CORS so frontend can communicate with backend
-CORS(app)
+load_dotenv(BASE_DIR / ".env")
 
-# Configure Database
-db_url = os.environ.get('DATABASE_URL')
-if db_url:
-    # SQLAlchemy 1.4+ requires postgresql:// instead of postgres://
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-    app.config['SQLALCHEMY_DATABASE_URI'] = db_url
-else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{DB_PATH}'
+from backend.python_service.config import get_config  # noqa: E402
+from backend.python_service.extensions import cors, db, limiter, migrate  # noqa: E402
+from backend.python_service.middleware.errors import (  # noqa: E402
+    register_error_handlers,
+    register_security_headers,
+)
+from backend.python_service.models import (  # noqa: E402, F401
+    Course,
+    Department,
+    Enrollment,
+    Faculty,
+    LandingPageItem,
+    LandingPageSection,
+    Notification,
+    Student,
+    User,
+)
+from backend.python_service.routes import register_blueprints  # noqa: E402
+from backend.python_service.schemas.validators import (  # noqa: E402
+    ValidationError,
+    validate_email,
+    validate_password,
+    validate_username,
+)
 
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-db.init_app(app)
+def create_app(config_name: str | None = None) -> Flask:
+    """Create and configure a UniversityOS Flask application instance."""
+    config_cls = get_config(config_name)
+    if hasattr(config_cls, "validate"):
+        config_cls.validate()
 
-# Initialize database tables
-with app.app_context():
-    db.create_all()
-    # Seed default users if none exist
-    if User.query.count() == 0:
-        default_users = [
-            User(username='admin', role='admin'),
-            User(username='student123', role='student'),
-            User(username='faculty123', role='faculty')
-        ]
-        # Hash passwords before saving
-        for u in default_users:
-            u.set_password('password')
+    flask_app = Flask(__name__)
+    flask_app.config.from_object(config_cls)
 
-        db.session.bulk_save_objects(default_users)
+    db.init_app(flask_app)
+    migrations_dir = str(BASE_DIR / "database" / "migrations")
+    migrate.init_app(flask_app, db, directory=migrations_dir, render_as_batch=True)
+
+    cors.init_app(
+        flask_app,
+        resources={r"/api/*": {"origins": flask_app.config["CORS_ORIGINS"]}},
+        supports_credentials=False,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
+    limiter.init_app(flask_app)
+
+    register_blueprints(flask_app)
+    _register_frontend_routes(flask_app)
+    register_error_handlers(flask_app)
+    register_security_headers(flask_app)
+    _register_cli(flask_app)
+
+    if flask_app.config.get("AUTO_CREATE_TABLES"):
+        with flask_app.app_context():
+            db.create_all()
+
+    return flask_app
+
+
+def _register_frontend_routes(flask_app: Flask) -> None:
+    """Serve static frontend assets locally so a single server runs the full app."""
+    if os.environ.get("VERCEL") == "1":
+        return
+    frontend_dir = BASE_DIR / "frontend"
+    html_dir = frontend_dir / "html"
+
+    @flask_app.route("/")
+    def serve_home():
+        return send_from_directory(str(html_dir), "home.html")
+
+    @flask_app.route("/favicon.ico")
+    def serve_favicon():
+        return ("", 204)
+
+    @flask_app.route("/<path:page>.html")
+    def serve_html_page(page: str):
+        return send_from_directory(str(html_dir), f"{page}.html")
+
+    @flask_app.route("/<any(css,js,assets):folder>/<path:filename>")
+    def serve_static_asset(folder: str, filename: str):
+        return send_from_directory(str(frontend_dir / folder), filename)
+
+
+def _register_cli(flask_app: Flask) -> None:
+    @flask_app.cli.command("init-admin")
+    @click.option("--username", envvar="ADMIN_USERNAME", prompt=True)
+    @click.option("--email", envvar="ADMIN_EMAIL", default="", prompt=False)
+    @click.option("--full-name", envvar="ADMIN_FULL_NAME", default="System Administrator")
+    @click.option(
+        "--password",
+        envvar="ADMIN_PASSWORD",
+        prompt=True,
+        hide_input=True,
+        confirmation_prompt=True,
+        help="Minimum 8 chars with letters and numbers.",
+    )
+    def init_admin(username: str, email: str, full_name: str, password: str) -> None:
+        """Safely create an administrator account with no hardcoded default password."""
+        try:
+            clean_username = validate_username(username)
+            clean_email = validate_email(email or None)
+            clean_password = validate_password(password)
+        except ValidationError as exc:
+            raise click.ClickException(exc.message) from None
+
+        if User.query.filter_by(username=clean_username).first():
+            raise click.ClickException(f"User '{clean_username}' already exists.")
+        if clean_email and User.query.filter_by(email=clean_email).first():
+            raise click.ClickException(f"Email '{clean_email}' is already in use.")
+
+        admin = User(
+            username=clean_username,
+            email=clean_email,
+            full_name=full_name.strip() or clean_username,
+            role="admin",
+            is_active=True,
+        )
+        admin.set_password(clean_password)
+        db.session.add(admin)
         db.session.commit()
+        click.echo(f"Administrator '{clean_username}' created successfully.")
 
+    @flask_app.cli.command("seed-demo")
+    @click.option("--confirm", is_flag=True, help="Explicitly confirm seeding demo data.")
+    @click.option(
+        "--demo-password",
+        envvar="DEMO_USER_PASSWORD",
+        prompt=True,
+        hide_input=True,
+        help="Password assigned to newly created demo faculty/student accounts.",
+    )
+    def seed_demo(confirm: bool, demo_password: str) -> None:
+        """Seed sample academic structure for local development ONLY (blocked in production)."""
+        env = (os.environ.get("APP_ENV") or os.environ.get("FLASK_ENV") or "development").lower()
+        if env == "production":
+            raise click.ClickException("seed-demo is strictly disabled in production.")
+        if not confirm:
+            raise click.ClickException("Pass --confirm to acknowledge seeding development demo data.")
 
-@app.route('/api/health', methods=['GET'])
-def health_check():
-    return jsonify({"status": "healthy",
-                    "message": "Flask backend is running!"})
+        try:
+            clean_password = validate_password(demo_password)
+        except ValidationError as exc:
+            raise click.ClickException(exc.message) from None
 
-# --- Authentication APIs ---
+        dept = Department.query.filter_by(code="CSE").first()
+        if not dept:
+            dept = Department(
+                code="CSE",
+                name="Computer Science & Engineering",
+                head_of_department="Dr. Ada Lovelace",
+                description="Algorithms, software systems, AI, and distributed computing.",
+            )
+            db.session.add(dept)
+            db.session.flush()
 
+        fac_user = User.query.filter_by(username="faculty_demo").first()
+        if not fac_user:
+            fac_user = User(
+                username="faculty_demo",
+                email="faculty.demo@universityos.local",
+                full_name="Prof. Alan Turing",
+                role="faculty",
+            )
+            fac_user.set_password(clean_password)
+            db.session.add(fac_user)
+            db.session.flush()
+            faculty = Faculty(
+                user_id=fac_user.id,
+                employee_id="FAC-1001",
+                department_id=dept.id,
+                designation="Associate Professor",
+                specialization="Algorithms & Computing",
+                office_location="Block B - 204",
+            )
+            db.session.add(faculty)
+            db.session.flush()
+        else:
+            faculty = fac_user.faculty_profile
 
-@app.route('/api/login', methods=['POST'])
-def login():
-    try:
-        data = request.json
-        if not data or 'username' not in data or 'password' not in data:
-            return jsonify({"error": "Missing credentials"}), 400
+        stu_user = User.query.filter_by(username="student_demo").first()
+        if not stu_user:
+            stu_user = User(
+                username="student_demo",
+                email="student.demo@universityos.local",
+                full_name="Grace Hopper",
+                role="student",
+            )
+            stu_user.set_password(clean_password)
+            db.session.add(stu_user)
+            db.session.flush()
+            student = Student(
+                user_id=stu_user.id,
+                registration_number="UOS-2026-001",
+                department_id=dept.id,
+                program="B.Tech CSE",
+                semester=4,
+                admission_year=2024,
+            )
+            db.session.add(student)
+            db.session.flush()
+        else:
+            student = stu_user.student_profile
 
-        user = User.query.filter_by(username=data['username']).first()
-        if not user or not user.check_password(data['password']):
-            return jsonify({"error": "Invalid credentials"}), 401
+        course = Course.query.filter_by(course_code="CS201").first()
+        if not course:
+            course = Course(
+                course_code="CS201",
+                title="Data Structures & Algorithms",
+                description="Trees, graphs, hashing, and complexity analysis.",
+                credits=4,
+                semester=4,
+                department_id=dept.id,
+                faculty_id=faculty.id if faculty else None,
+            )
+            db.session.add(course)
+            db.session.flush()
 
-        return jsonify({"message": "Login successful",
-                       "user": user.to_dict()}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        if student and not Enrollment.query.filter_by(
+            student_id=student.id, course_id=course.id, academic_term="2026-27-S1"
+        ).first():
+            db.session.add(
+                Enrollment(student_id=student.id, course_id=course.id, academic_term="2026-27-S1")
+            )
 
-
-@app.route('/api/user/update', methods=['POST'])
-def update_user():
-    try:
-        data = request.json
-        if not data or 'user_id' not in data:
-            return jsonify({"error": "Missing user_id"}), 400
-
-        user = User.query.get(data['user_id'])
-        if not user:
-            return jsonify({"error": "User not found"}), 404
-
-        if 'new_username' in data and data['new_username']:
-            existing = User.query.filter_by(
-                username=data['new_username']).first()
-            if existing and existing.id != user.id:
-                return jsonify({"error": "Username already taken"}), 409
-            user.username = data['new_username']
-
-        if 'new_password' in data and data['new_password']:
-            user.set_password(data['new_password'])
+        if not Notification.query.filter_by(title="Welcome to UniversityOS").first():
+            db.session.add(
+                Notification(
+                    title="Welcome to UniversityOS",
+                    message="Academic term 2026-27-S1 is live. Review your timetable and courses.",
+                    category="announcement",
+                )
+            )
 
         db.session.commit()
-        return jsonify(
-            {"message": "Profile updated successfully", "user": user.to_dict()}), 200
-    except Exception as e:
-        db.session.rollback()
-        return jsonify(
-            {"error": "Failed to update profile", "details": str(e)}), 500
-
-# --- Department APIs ---
+        click.echo("Development demo data seeded successfully.")
 
 
-@app.route('/api/departments', methods=['GET'])
-def get_departments():
-    departments = Department.query.all()
-    return jsonify([d.to_dict() for d in departments])
+# Default WSGI app instance used by Vercel (api/index.py) and gunicorn.
+app = create_app()
 
 
-@app.route('/api/departments', methods=['POST'])
-def add_department():
-    data = request.json
-    if not data or not data.get('name'):
-        return jsonify({"error": "Department name is required"}), 400
-
-    # Check if exists
-    if Department.query.filter_by(name=data['name']).first():
-        return jsonify({"error": "Department already exists"}), 409
-
-    new_dept = Department(
-        name=data['name'],
-        head_of_department=data.get('head_of_department', '')
-    )
-    db.session.add(new_dept)
-    db.session.commit()
-
-    return jsonify({"message": "Department added successfully",
-                   "department": new_dept.to_dict()}), 201
-
-# --- Course APIs ---
-
-
-@app.route('/api/courses', methods=['GET'])
-def get_courses():
-    courses = Course.query.all()
-    return jsonify([c.to_dict() for c in courses])
-
-
-@app.route('/api/courses', methods=['POST'])
-def add_course():
-    data = request.json
-    required_fields = ['course_code', 'title', 'credits', 'department_id']
-    if not data or not all(k in data for k in required_fields):
-        return jsonify({"error": "Missing required fields"}), 400
-
-    if Course.query.filter_by(course_code=data['course_code']).first():
-        return jsonify({"error": "Course code already exists"}), 409
-
-    # Verify department exists
-    if not Department.query.get(data['department_id']):
-        return jsonify({"error": "Invalid department_id"}), 400
-
-    new_course = Course(
-        course_code=data['course_code'],
-        title=data['title'],
-        credits=int(data['credits']),
-        department_id=int(data['department_id'])
-    )
-    db.session.add(new_course)
-    db.session.commit()
-
-    return jsonify({"message": "Course added successfully",
-                   "course": new_course.to_dict()}), 201
-
-# --- Landing Page CMS APIs ---
-
-
-@app.route('/api/public/landing-content', methods=['GET'])
-def get_landing_content():
-    sections = LandingPageSection.query.order_by(
-        LandingPageSection.order).all()
-    return jsonify([s.to_dict() for s in sections])
-
-
-@app.route('/api/admin/landing-content/section', methods=['POST'])
-def add_landing_section():
-    data = request.json
-    if not data or not data.get('title'):
-        return jsonify({"error": "Title is required"}), 400
-
-    if LandingPageSection.query.filter_by(title=data['title']).first():
-        return jsonify({"error": "Section title already exists"}), 409
-
-    section = LandingPageSection(
-        title=data['title'],
-        order=data.get(
-            'order',
-            0))
-    db.session.add(section)
-    db.session.commit()
-    return jsonify({"message": "Section added",
-                   "section": section.to_dict()}), 201
-
-
-@app.route('/api/admin/landing-content/section/<int:id>', methods=['DELETE'])
-def delete_landing_section(id):
-    section = LandingPageSection.query.get(id)
-    if not section:
-        return jsonify({"error": "Section not found"}), 404
-    db.session.delete(section)
-    db.session.commit()
-    return jsonify({"message": "Section deleted"}), 200
-
-
-@app.route('/api/admin/landing-content/item', methods=['POST'])
-def add_landing_item():
-    data = request.json
-    if not data or not data.get('title') or not data.get('section_id'):
-        return jsonify({"error": "Title and section_id required"}), 400
-
-    item = LandingPageItem(
-        title=data['title'],
-        link=data.get('link', '#'),
-        order=data.get('order', 0),
-        section_id=data['section_id']
-    )
-    db.session.add(item)
-    db.session.commit()
-    return jsonify({"message": "Item added", "item": item.to_dict()}), 201
-
-
-@app.route('/api/admin/landing-content/item/<int:id>', methods=['DELETE'])
-def delete_landing_item(id):
-    item = LandingPageItem.query.get(id)
-    if not item:
-        return jsonify({"error": "Item not found"}), 404
-    db.session.delete(item)
-    db.session.commit()
-    return jsonify({"message": "Item deleted"}), 200
-
-# --- Examination Results APIs ---
-
-
-@app.route('/api/public/results', methods=['GET'])
-def get_exam_results():
-    results = ExaminationResult.query.all()
-    hierarchy = {}
-    for r in results:
-        pl = r.parent_level
-        prog = r.program
-        if pl not in hierarchy:
-            hierarchy[pl] = {}
-        if prog not in hierarchy[pl]:
-            hierarchy[pl][prog] = []
-        hierarchy[pl][prog].append(r.to_dict())
-    return jsonify(hierarchy)
-
-
-@app.route('/api/faculty/results', methods=['POST'])
-def add_exam_result():
-    data = request.json
-    required_fields = ['parent_level', 'program', 'title', 'result_link']
-    if not data or not all(k in data for k in required_fields):
-        return jsonify({"error": "Missing required fields"}), 400
-
-    result = ExaminationResult(
-        parent_level=data['parent_level'],
-        program=data['program'],
-        title=data['title'],
-        result_link=data['result_link']
-    )
-    db.session.add(result)
-    db.session.commit()
-    return jsonify({"message": "Result uploaded successfully",
-                   "result": result.to_dict()}), 201
-
-
-if __name__ == '__main__':
-    # Run the server on port 5000
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "5000"))
+    debug_flag = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(debug=debug_flag, host=host, port=port)

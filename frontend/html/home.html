@@ -4,30 +4,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>University Management System</title>
-    <!-- Modern Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <title>UniversityOS — Open-Source University Management Platform</title>
+    <meta name="description" content="UniversityOS is a secure, open-source University Management & Academic Administration Platform for students, faculty, and administrators.">
+    <link rel="stylesheet" href="../css/design-system.css">
     <link rel="stylesheet" href="../css/home.css">
 </head>
 
 <body>
-    <!-- Main Navigation Bar -->
-    <nav class="main-nav">
-        <ul class="nav-links" id="dynamic-nav-container">
-            <!-- CMS Navigation will be loaded here dynamically -->
-        </ul>
-    </nav>
+    <header class="landing-nav">
+        <div class="landing-nav-inner">
+            <a href="home.html" class="brand">
+                <span class="brand-mark">U</span>
+                <span class="brand-text">UniversityOS</span>
+            </a>
 
-    <!-- Hero Section -->
-    <main class="hero-section">
-        <div class="hero-content">
-            <h1 class="hero-title">Shaping the Future of Education</h1>
-            <p class="hero-subtitle">Welcome to the University Management System. Access your personalized portal below.</p>
-            <a href="login.html" class="btn-primary" style="display: inline-block; margin-top: 30px; padding: 15px 30px; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); transition: all 0.3s ease;">Login to Portals</a>
+            <nav aria-label="Main navigation">
+                <ul class="nav-links" id="dynamic-nav-container">
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#portals">Portals</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="login.html?mode=signup" class="btn btn-secondary btn-sm">Sign Up</a>
+                <a href="login.html" class="btn btn-primary btn-sm">Sign In</a>
+                <button type="button" class="nav-mobile-btn" id="landing-menu-btn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+            </div>
         </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <span class="hero-pill">Open-Source · MIT Licensed · Academic ERP</span>
+            <h1>Unified Academic Administration for Modern Universities</h1>
+            <p>UniversityOS streamlines students, faculty, courses, attendance, assignments, examinations, timetables, and analytics inside one secure, role-based platform.</p>
+            <div class="hero-ctas">
+                <a href="login.html?mode=signup" class="btn btn-primary">Create Student Account</a>
+                <a href="login.html" class="btn btn-secondary">Sign In to Portal</a>
+                <a href="https://github.com/sourasish-2006/University-Management-System" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">GitHub Repository</a>
+            </div>
+        </section>
+
+        <section class="stats-section" aria-label="Live platform statistics">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-students">—</div>
+                    <div class="stat-label">Registered Students</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-faculty">—</div>
+                    <div class="stat-label">Faculty Members</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-courses">—</div>
+                    <div class="stat-label">Active Courses</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-departments">—</div>
+                    <div class="stat-label">Departments</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="portals">
+            <div class="section-head">
+                <h2>Dedicated Role-Based Portals</h2>
+                <p>Server-enforced RBAC ensures every user sees only the workflows and data authorized for their role.</p>
+            </div>
+            <div class="portal-grid">
+                <article class="portal-card">
+                    <span class="badge badge-blue">Administrator</span>
+                    <h3>Admin Portal</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Centralized governance across departments, people, schedules, and live analytics.</p>
+                    <ul>
+                        <li>Manage students, faculty &amp; accounts</li>
+                        <li>Departments, courses &amp; prerequisites</li>
+                        <li>Timetable conflict detection</li>
+                        <li>Analytics, CMS &amp; audit activity logs</li>
+                    </ul>
+                    <a href="login.html?role=admin" class="btn btn-secondary" style="margin-top: auto;">Admin Sign In →</a>
+                </article>
+
+                <article class="portal-card">
+                    <span class="badge badge-green">Faculty</span>
+                    <h3>Faculty Portal</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Streamlined classroom delivery from daily attendance through published grades.</p>
+                    <ul>
+                        <li>Assigned courses &amp; enrolled student lists</li>
+                        <li>Bulk attendance tracking &amp; reports</li>
+                        <li>Assignment creation &amp; submission grading</li>
+                        <li>Exam scheduling, marks &amp; publication</li>
+                    </ul>
+                    <a href="login.html?role=faculty" class="btn btn-secondary" style="margin-top: auto;">Faculty Sign In →</a>
+                </article>
+
+                <article class="portal-card">
+                    <span class="badge badge-amber">Student</span>
+                    <h3>Student Portal</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">One place for coursework, grades, attendance health, and weekly schedules.</p>
+                    <ul>
+                        <li>Enrolled courses &amp; real-time attendance %</li>
+                        <li>Assignment submissions &amp; feedback</li>
+                        <li>Published exam results &amp; GPA</li>
+                        <li>Weekly timetable &amp; notifications</li>
+                    </ul>
+                    <a href="login.html?role=student" class="btn btn-secondary" style="margin-top: auto;">Student Sign In →</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="section" id="features">
+            <div class="section-head">
+                <h2>Built for Security &amp; Scalability</h2>
+                <p>Modular Flask REST APIs, Alembic database migrations, SQLite/PostgreSQL support, and automated testing.</p>
+            </div>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>JWT Auth &amp; Server RBAC</h3>
+                    <p>PBKDF2 password hashing, signed expiring tokens, logout revocation, token versioning, and rate-limited auth routes.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Conflict-Aware Timetable</h3>
+                    <p>Automatic detection prevents double-booking classrooms, faculty members, or courses within the same term.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Academic Operations</h3>
+                    <p>End-to-end enrollment, attendance reporting, assignment deadlines, exam grading, and automated GPA computation.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Contributor Friendly</h3>
+                    <p>Clean Blueprint architecture, Pytest suite, Ruff linting, GitHub Actions CI, Docker setup, and MIT licensing.</p>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span>© 2026 UniversityOS · Maintained by <strong>Sourasish Samadder</strong> · MIT License</span>
+            <div class="footer-links">
+                <a href="https://github.com/sourasish-2006" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://github.com/sourasish-2006/University-Management-System" target="_blank" rel="noopener noreferrer">Source</a>
+                <a href="login.html">Portal Login</a>
+            </div>
+        </div>
+    </footer>
 
     <script src="../js/auth.js"></script>
     <script src="../js/home.js"></script>
