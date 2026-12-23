@@ -1,143 +1,126 @@
 /**
- * admin_cms.js
- * Logic for managing Landing Page CMS content from the admin portal.
+ * UniversityOS Admin Landing Page CMS Controller (CSP-safe & XSS-safe).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadCMSData();
+    const secForm = document.getElementById('cms-section-form');
+    const itemForm = document.getElementById('cms-item-form');
 
-    document.getElementById('cms-section-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const title = document.getElementById('section-title').value;
-        const order = document.getElementById('section-order').value;
-        const msg = document.getElementById('cms-section-msg');
-
-        try {
-            const res = await fetch('/api/admin/landing-content/section', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, order: parseInt(order) || 0 })
-            });
-            const data = await res.json();
-            if (res.ok) {
-                msg.textContent = 'Section added successfully!';
-                msg.className = 'status-msg success';
-                document.getElementById('cms-section-form').reset();
-                loadCMSData(); // Refresh tables
-            } else {
-                throw new Error(data.error);
+    if (secForm) {
+        secForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('cms-section-msg');
+            try {
+                await Api.request('/api/admin/landing-content/section', {
+                    method: 'POST',
+                    body: {
+                        title: document.getElementById('section-title').value.trim(),
+                        order: parseInt(document.getElementById('section-order').value, 10) || 0
+                    }
+                });
+                secForm.reset();
+                UI.setStatus(msg, 'Section added.', 'success');
+                UI.toast('CMS section added', 'success');
+                loadCMSData();
+            } catch (err) {
+                UI.setStatus(msg, err.message, 'error');
             }
-        } catch (err) {
-            msg.textContent = err.message;
-            msg.className = 'status-msg error';
-        }
-    });
+        });
+    }
 
-    document.getElementById('cms-item-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const title = document.getElementById('item-title').value;
-        const link = document.getElementById('item-link').value;
-        const order = document.getElementById('item-order').value;
-        const section_id = document.getElementById('item-section').value;
-        const msg = document.getElementById('cms-item-msg');
-
-        try {
-            const res = await fetch('/api/admin/landing-content/item', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, link, section_id: parseInt(section_id), order: parseInt(order) || 0 })
-            });
-            const data = await res.json();
-            if (res.ok) {
-                msg.textContent = 'Item added successfully!';
-                msg.className = 'status-msg success';
-                document.getElementById('cms-item-form').reset();
-                loadCMSData(); // Refresh tables
-            } else {
-                throw new Error(data.error);
+    if (itemForm) {
+        itemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('cms-item-msg');
+            try {
+                await Api.request('/api/admin/landing-content/item', {
+                    method: 'POST',
+                    body: {
+                        title: document.getElementById('item-title').value.trim(),
+                        link: document.getElementById('item-link').value.trim(),
+                        section_id: parseInt(document.getElementById('item-section').value, 10),
+                        order: parseInt(document.getElementById('item-order').value, 10) || 0
+                    }
+                });
+                itemForm.reset();
+                UI.setStatus(msg, 'Item added.', 'success');
+                UI.toast('CMS item added', 'success');
+                loadCMSData();
+            } catch (err) {
+                UI.setStatus(msg, err.message, 'error');
             }
-        } catch (err) {
-            msg.textContent = err.message;
-            msg.className = 'status-msg error';
+        });
+    }
+
+    document.body.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.deleteCmsSection) {
+            const ok = await UI.confirm('Delete CMS Section', 'This will also delete all navigation items inside this section.');
+            if (!ok) return;
+            try {
+                await Api.request(`/api/admin/landing-content/section/${btn.dataset.deleteCmsSection}`, { method: 'DELETE' });
+                UI.toast('Section deleted', 'success');
+                loadCMSData();
+            } catch (err) { UI.toast(err.message, 'error'); }
+        } else if (btn.dataset.deleteCmsItem) {
+            const ok = await UI.confirm('Delete CMS Item', 'Delete this navigation link?');
+            if (!ok) return;
+            try {
+                await Api.request(`/api/admin/landing-content/item/${btn.dataset.deleteCmsItem}`, { method: 'DELETE' });
+                UI.toast('Item deleted', 'success');
+                loadCMSData();
+            } catch (err) { UI.toast(err.message, 'error'); }
         }
     });
 });
 
 async function loadCMSData() {
+    const secList = document.getElementById('cms-section-list');
+    const secDropdown = document.getElementById('item-section');
+    const itemList = document.getElementById('cms-item-list');
+    if (!secList || !secDropdown || !itemList) return;
+
     try {
-        const res = await fetch(window.API_BASE + '/api/public/landing-content');
-        if (!res.ok) throw new Error("Failed to fetch CMS content");
-        
-        const sections = await res.json();
-        
-        // 1. Populate Section Table
-        const secList = document.getElementById('cms-section-list');
-        secList.innerHTML = '';
-        sections.forEach(sec => {
-            secList.innerHTML += `
-                <tr>
-                    <td>${sec.id}</td>
-                    <td>${sec.title}</td>
-                    <td>${sec.order}</td>
-                    <td><button onclick="deleteSection(${sec.id})" style="padding:5px; background:#ef4444; color:white; border:none; cursor:pointer; border-radius:4px;">Delete</button></td>
-                </tr>
-            `;
-        });
+        const sections = await Api.request('/api/public/landing-content', { auth: false });
+        if (!sections.length) {
+            secList.innerHTML = '<tr><td colspan="4" class="empty-state">No sections configured.</td></tr>';
+            secDropdown.innerHTML = '<option value="">Create a section first...</option>';
+            itemList.innerHTML = '<tr><td colspan="4" class="empty-state">No navigation items yet.</td></tr>';
+            return;
+        }
 
-        // 2. Populate Section Dropdown for Items Form
-        const secDropdown = document.getElementById('item-section');
-        secDropdown.innerHTML = '<option value="">Select Section...</option>';
-        sections.forEach(sec => {
-            secDropdown.innerHTML += `<option value="${sec.id}">${sec.title}</option>`;
-        });
+        secList.innerHTML = sections.map((sec) => `
+            <tr>
+                <td>${sec.id}</td>
+                <td>${UI.escapeHtml(sec.title)}</td>
+                <td>${sec.order}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" data-delete-cms-section="${sec.id}">Delete</button></td>
+            </tr>
+        `).join('');
 
-        // 3. Populate Items Table
-        const itemList = document.getElementById('cms-item-list');
-        itemList.innerHTML = '';
-        sections.forEach(sec => {
-            if(sec.items) {
-                sec.items.forEach(item => {
-                    itemList.innerHTML += `
-                        <tr>
-                            <td>${item.title}</td>
-                            <td>${item.link}</td>
-                            <td>${sec.title}</td>
-                            <td><button onclick="deleteItem(${item.id})" style="padding:5px; background:#ef4444; color:white; border:none; cursor:pointer; border-radius:4px;">Delete</button></td>
-                        </tr>
-                    `;
-                });
-            }
-        });
+        secDropdown.innerHTML = '<option value="">Select section...</option>' +
+            sections.map((sec) => `<option value="${sec.id}">${UI.escapeHtml(sec.title)}</option>`).join('');
 
+        const itemsRows = [];
+        sections.forEach((sec) => {
+            (sec.items || []).forEach((item) => {
+                itemsRows.push(`
+                    <tr>
+                        <td>${UI.escapeHtml(item.title)}</td>
+                        <td>${UI.escapeHtml(UI.safeUrl(item.link, true))}</td>
+                        <td>${UI.escapeHtml(sec.title)}</td>
+                        <td><button type="button" class="btn btn-danger btn-sm" data-delete-cms-item="${item.id}">Delete</button></td>
+                    </tr>
+                `);
+            });
+        });
+        itemList.innerHTML = itemsRows.length
+            ? itemsRows.join('')
+            : '<tr><td colspan="4" class="empty-state">No navigation items yet.</td></tr>';
     } catch (err) {
-        console.error("Error loading CMS data:", err);
+        secList.innerHTML = `<tr><td colspan="4" class="error-state">${UI.escapeHtml(err.message)}</td></tr>`;
     }
 }
 
-async function deleteSection(id) {
-    if (!confirm("Are you sure? This will delete all items inside this section too!")) return;
-    try {
-        const res = await fetch(`/api/admin/landing-content/section/${id}`, { method: 'DELETE' });
-        if (res.ok) {
-            loadCMSData();
-        } else {
-            alert("Failed to delete section.");
-        }
-    } catch(e) {
-        console.error(e);
-    }
-}
-
-async function deleteItem(id) {
-    if (!confirm("Delete this item?")) return;
-    try {
-        const res = await fetch(`/api/admin/landing-content/item/${id}`, { method: 'DELETE' });
-        if (res.ok) {
-            loadCMSData();
-        } else {
-            alert("Failed to delete item.");
-        }
-    } catch(e) {
-        console.error(e);
-    }
-}
+window.loadCMSData = loadCMSData;

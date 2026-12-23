@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+database/*.db
+database/*.sqlite3
+node_modules
+.pytest_cache
+.ruff_cache
+*.log

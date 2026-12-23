@@ -1,4 +1,9 @@
 # Software Requirements Specification (SRS)
+
+> **Status: Legacy Document (Superseded by v2.0)**  
+> This initial SRS referenced a planned Java/Spring Boot backend that was never built.  
+> For the verified, implemented **UniversityOS v2.0** architecture (Python/Flask + SQLAlchemy/Alembic + Vanilla JS), see [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md), and [`PROJECT_AUDIT.md`](PROJECT_AUDIT.md).
+
 ## 1. Introduction
 ### 1.1 Purpose
 The purpose of this document is to define the requirements for the University Management System (UMS). This system will manage student enrollment, course registration, faculty management, and administrative tasks within a university environment.

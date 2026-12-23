@@ -1,0 +1,82 @@
+name: UniversityOS CI
+
+on:
+  push:
+    branches: ["main", "woc-2027-upgrade"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-lint-and-test:
+    name: Backend Lint, Migration & Pytest
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      FLASK_APP: backend.python_service.app:app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run Ruff linter
+        run: ruff check backend api
+
+      - name: Verify Alembic migrations on clean SQLite DB
+        env:
+          DATABASE_URL: sqlite:///ci_migration_check.db
+          AUTO_CREATE_TABLES: "false"
+        run: |
+          flask db upgrade --directory database/migrations
+          rm -f ci_migration_check.db
+
+      - name: Run Pytest suite
+        run: pytest -v
+
+  frontend-syntax-check:
+    name: Frontend JavaScript Syntax Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate JS syntax
+        run: |
+          for file in frontend/js/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+  config-validation:
+    name: Configuration & Secret Hygiene
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate vercel.json
+        run: python3 -c "import json; json.load(open('vercel.json')); print('vercel.json valid')"
+
+      - name: Ensure .env is not committed
+        run: |
+          if [ -f .env ]; then
+            echo "ERROR: .env must not be committed!"
+            exit 1
+          fi

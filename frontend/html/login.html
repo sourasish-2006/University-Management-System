@@ -1,68 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UMS - Login</title>
-    <!-- Modern Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <title>Sign In / Sign Up — UniversityOS</title>
+    <link rel="stylesheet" href="../css/design-system.css">
     <link rel="stylesheet" href="../css/home.css">
 </head>
+
 <body>
-    <nav class="main-nav">
-        <ul class="nav-links">
-            <li><a href="home.html">← Back to Home</a></li>
-        </ul>
-    </nav>
-
-    <main class="hero-section">
-        <div class="hero-content">
-            <h1 class="hero-title">Select Portal</h1>
-            <p class="hero-subtitle">Login to access your University Management System dashboard.</p>
-        </div>
-
-        <div class="login-container">
-            <!-- Student Login Card -->
-            <div class="login-card">
-                <h2>Student Login</h2>
-                <form>
-                    <label for="student-user">Username</label>
-                    <input type="text" id="student-user" name="username" placeholder="Enter student ID" required>
-                    <label for="student-pass">Password</label>
-                    <input type="password" id="student-pass" name="password" placeholder="Enter password" required>
-                    <button type="submit">Login</button>
-                </form>
-            </div>
-
-            <!-- Faculty Login Card -->
-            <div class="login-card">
-                <h2>Faculty Login</h2>
-                <form>
-                    <label for="faculty-user">Username</label>
-                    <input type="text" id="faculty-user" name="username" placeholder="Enter faculty ID" required>
-                    <label for="faculty-pass">Password</label>
-                    <input type="password" id="faculty-pass" name="password" placeholder="Enter password" required>
-                    <button type="submit">Login</button>
-                </form>
-            </div>
-
-            <!-- Admin Login Card -->
-            <div class="login-card">
-                <h2>Admin Login</h2>
-                <form>
-                    <label for="admin-user">Username</label>
-                    <input type="text" id="admin-user" name="username" placeholder="Enter admin ID" required>
-                    <label for="admin-pass">Password</label>
-                    <input type="password" id="admin-pass" name="password" placeholder="Enter password" required>
-                    <button type="submit">Login</button>
-                </form>
+    <header class="landing-nav">
+        <div class="landing-nav-inner">
+            <a href="home.html" class="brand">
+                <span class="brand-mark">U</span>
+                <span class="brand-text">UniversityOS</span>
+            </a>
+            <div class="nav-actions">
+                <a href="home.html" class="btn btn-secondary btn-sm">← Back to Home</a>
             </div>
         </div>
+    </header>
+
+    <main class="auth-page">
+        <section class="auth-card" aria-labelledby="login-heading">
+            <div class="role-tabs" style="grid-template-columns: 1fr 1fr; margin-bottom: 1.25rem;" role="tablist" aria-label="Authentication mode">
+                <button type="button" class="role-tab active" data-mode="login" role="tab" aria-selected="true">Sign In</button>
+                <button type="button" class="role-tab" data-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+            </div>
+
+            <!-- SIGN IN PANEL -->
+            <div id="login-panel">
+                <h1 id="login-heading">Portal Sign In</h1>
+                <p class="auth-subtitle">Select your role and authenticate with your UniversityOS credentials.</p>
+
+                <div class="role-tabs" role="tablist" aria-label="Select portal role">
+                    <button type="button" class="role-tab active" data-role="student" role="tab" aria-selected="true">Student</button>
+                    <button type="button" class="role-tab" data-role="faculty" role="tab" aria-selected="false">Faculty</button>
+                    <button type="button" class="role-tab" data-role="admin" role="tab" aria-selected="false">Admin</button>
+                </div>
+
+                <form id="login-form" class="auth-form" novalidate>
+                    <div class="form-group">
+                        <label for="login-username">Username</label>
+                        <input type="text" id="login-username" class="input" placeholder="Enter your username" autocomplete="username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" class="input" placeholder="Enter your password" autocomplete="current-password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="login-submit-btn">Sign In as Student</button>
+
+                    <div id="login-msg" class="status-msg" role="alert"></div>
+
+                    <div class="auth-meta">
+                        <button type="button" class="auth-link" id="open-reset-request">Forgot password?</button>
+                        <button type="button" class="auth-link" id="open-reset-confirm">Have a reset token?</button>
+                    </div>
+                </form>
+
+                <p class="auth-note">
+                    New student? <button type="button" class="auth-link" id="switch-to-signup">Create an account</button>.
+                </p>
+            </div>
+
+            <!-- SIGN UP PANEL -->
+            <div id="signup-panel" class="hidden">
+                <h1>Create Student Account</h1>
+                <p class="auth-subtitle">Register to access your courses, attendance, assignments, grades, and timetable.</p>
+
+                <form id="signup-form" class="auth-form" novalidate>
+                    <div class="form-group">
+                        <label for="su-fullname">Full Name</label>
+                        <input type="text" id="su-fullname" class="input" placeholder="e.g. Aarav Sen" autocomplete="name" required>
+                    </div>
+
+                    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div class="form-group">
+                            <label for="su-username">Username</label>
+                            <input type="text" id="su-username" class="input" placeholder="aarav.sen" autocomplete="username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="su-regno">Reg. No (Optional)</label>
+                            <input type="text" id="su-regno" class="input" placeholder="Auto-generated">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="su-email">Email Address</label>
+                        <input type="email" id="su-email" class="input" placeholder="you@university.edu" autocomplete="email" required>
+                    </div>
+
+                    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div class="form-group">
+                            <label for="su-dept">Department</label>
+                            <select id="su-dept" class="input">
+                                <option value="">Select (optional)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="su-semester">Semester</label>
+                            <input type="number" id="su-semester" class="input" min="1" max="12" value="1">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="su-program">Program (Optional)</label>
+                        <input type="text" id="su-program" class="input" placeholder="e.g. B.Tech CSE">
+                    </div>
+
+                    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div class="form-group">
+                            <label for="su-password">Password</label>
+                            <input type="password" id="su-password" class="input" placeholder="8+ chars, letter &amp; num" autocomplete="new-password" minlength="8" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="su-confirm">Confirm Password</label>
+                            <input type="password" id="su-confirm" class="input" placeholder="Repeat password" autocomplete="new-password" minlength="8" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="signup-submit-btn">Create Account</button>
+
+                    <div id="signup-msg" class="status-msg" role="alert"></div>
+                </form>
+
+                <p class="auth-note">
+                    Already registered? <button type="button" class="auth-link" id="switch-to-login">Sign in</button>.<br>
+                    Faculty &amp; Admin accounts are provisioned by university administrators.
+                </p>
+            </div>
+        </section>
     </main>
+
+    <!-- Request Reset Token Modal -->
+    <div id="reset-request-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rr-title">
+        <div class="modal-dialog">
+            <h2 id="rr-title">Request Password Reset</h2>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1rem;">
+                Enter your username or registered email. Password resets require a single-use expiring token.
+            </p>
+            <form id="reset-request-form" class="auth-form">
+                <div class="form-group">
+                    <label for="rr-username">Username or Email</label>
+                    <input type="text" id="rr-username" class="input" required placeholder="username or email@university.edu">
+                </div>
+                <div id="rr-msg" class="status-msg" role="status"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close-modal="reset-request-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Reset With Token Modal -->
+    <div id="reset-confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rc-title">
+        <div class="modal-dialog">
+            <h2 id="rc-title">Reset Password with Token</h2>
+            <form id="reset-confirm-form" class="auth-form">
+                <div class="form-group">
+                    <label for="rc-token">Reset Token</label>
+                    <input type="text" id="rc-token" class="input" required placeholder="Paste your reset token">
+                </div>
+                <div class="form-group">
+                    <label for="rc-password">New Password</label>
+                    <input type="password" id="rc-password" class="input" required minlength="8" placeholder="Min 8 chars, include letter & number">
+                </div>
+                <div id="rc-msg" class="status-msg" role="status"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close-modal="reset-confirm-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <script src="../js/auth.js"></script>
     <script src="../js/login.js"></script>
 </body>
+
 </html>

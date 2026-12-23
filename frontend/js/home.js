@@ -1,103 +1,100 @@
 /**
- * home.js
- * Logic for the University Management System home page
+ * UniversityOS Landing Page: live platform stats + XSS-safe CMS & exam circular navigation.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    const mobileBtn = document.getElementById('landing-menu-btn');
+    const navLinks = document.getElementById('dynamic-nav-container');
+    if (mobileBtn && navLinks) {
+        mobileBtn.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('open');
+            mobileBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+    }
+
+    loadPlatformStats();
     loadCMSNavigation();
 });
 
-async function loadCMSNavigation() {
+async function loadPlatformStats() {
     try {
-        const [cmsRes, examRes] = await Promise.all([
-            fetch(window.API_BASE + '/api/public/landing-content'),
-            fetch(window.API_BASE + '/api/public/results')
-        ]);
-        
-        if (!cmsRes.ok || !examRes.ok) throw new Error("Failed to fetch data");
-        
-        const sections = await cmsRes.json();
-        const examHierarchy = await examRes.json();
-        
-        const navContainer = document.getElementById('dynamic-nav-container');
-        if (!navContainer) return;
-        
-        navContainer.innerHTML = '';
-        
-        if (sections.length === 0 && Object.keys(examHierarchy).length === 0) {
-            navContainer.innerHTML = '<li><a href="#">No Navigation Set</a></li>';
-            return;
-        }
-        
-        // 1. Render CMS Sections
-        sections.forEach(section => {
-            if (section.items && section.items.length > 0) {
-                // Render as dropdown
-                let html = `
-                    <li class="dropdown">
-                        <a href="#">${section.title} ▾</a>
-                        <ul class="dropdown-content">
-                `;
-                section.items.forEach(item => {
-                    html += `<li><a href="${item.link}">${item.title}</a></li>`;
-                });
-                html += `
-                        </ul>
-                    </li>
-                `;
-                navContainer.innerHTML += html;
-            } else {
-                // Render as normal link
-                navContainer.innerHTML += `<li><a href="#">${section.title}</a></li>`;
-            }
+        const stats = await Api.request('/api/public/stats', { auth: false, redirectOn401: false });
+        const map = {
+            'stat-students': stats.students,
+            'stat-faculty': stats.faculty,
+            'stat-courses': stats.courses,
+            'stat-departments': stats.departments
+        };
+        Object.entries(map).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = typeof val === 'number' ? String(val) : '0';
         });
+    } catch (_err) {
+        ['stat-students', 'stat-faculty', 'stat-courses', 'stat-departments'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '0';
+        });
+    }
+}
 
-        // 2. Render Examination Results hierarchy
-        if (Object.keys(examHierarchy).length > 0) {
-            let examHtml = `
-                <li class="dropdown">
-                    <a href="#examination">Examination ▾</a>
-                    <ul class="dropdown-content">
-            `;
-            
-            for (const parentLevel in examHierarchy) { // e.g. UG, PG
-                examHtml += `
-                    <li class="nested-dropdown">
-                        <a href="#">${parentLevel} ▸</a>
-                        <ul class="nested-dropdown-content">
-                `;
-                const programs = examHierarchy[parentLevel];
-                for (const prog in programs) { // e.g. BSc, BTech
-                    examHtml += `
-                        <li class="nested-dropdown">
-                            <a href="#">${prog} ▸</a>
-                            <ul class="nested-dropdown-content">
-                    `;
-                    programs[prog].forEach(result => {
-                        examHtml += `<li><a href="${result.result_link}" target="_blank">${result.title}</a></li>`;
-                    });
-                    examHtml += `
-                            </ul>
-                        </li>
-                    `;
+async function loadCMSNavigation() {
+    const navContainer = document.getElementById('dynamic-nav-container');
+    if (!navContainer) return;
+
+    const baseLinks = [
+        '<li><a href="#features">Features</a></li>',
+        '<li><a href="#portals">Portals</a></li>'
+    ];
+
+    try {
+        const [sections, examHierarchy] = await Promise.all([
+            Api.request('/api/public/landing-content', { auth: false, redirectOn401: false }),
+            Api.request('/api/public/results', { auth: false, redirectOn401: false })
+        ]);
+
+        const parts = [...baseLinks];
+
+        if (Array.isArray(sections)) {
+            sections.forEach((section) => {
+                const title = UI.escapeHtml(section.title);
+                if (section.items && section.items.length > 0) {
+                    const itemsHtml = section.items
+                        .map((item) => {
+                            const href = UI.escapeHtml(UI.safeUrl(item.link, true));
+                            return `<li><a href="${href}">${UI.escapeHtml(item.title)}</a></li>`;
+                        })
+                        .join('');
+                    parts.push(
+                        `<li class="dropdown"><a href="#">${title} ▾</a><ul class="dropdown-content">${itemsHtml}</ul></li>`
+                    );
+                } else {
+                    parts.push(`<li><a href="#">${title}</a></li>`);
                 }
-                examHtml += `
-                        </ul>
-                    </li>
-                `;
-            }
-            examHtml += `
-                    </ul>
-                </li>
-            `;
-            navContainer.innerHTML += examHtml;
+            });
         }
-        
-    } catch (err) {
-        console.error("Error loading navigation:", err);
-        const navContainer = document.getElementById('dynamic-nav-container');
-        if (navContainer) {
-            navContainer.innerHTML = '<li><a href="#">Error loading navigation</a></li>';
+
+        if (examHierarchy && typeof examHierarchy === 'object' && Object.keys(examHierarchy).length > 0) {
+            let examItems = '';
+            Object.entries(examHierarchy).forEach(([parentLevel, programs]) => {
+                let progHtml = '';
+                Object.entries(programs || {}).forEach(([prog, results]) => {
+                    const links = (results || [])
+                        .map((r) => {
+                            const safeHref = UI.escapeHtml(UI.safeUrl(r.result_link, false));
+                            return `<li><a href="${safeHref}" target="_blank" rel="noopener noreferrer">${UI.escapeHtml(r.title)}</a></li>`;
+                        })
+                        .join('');
+                    progHtml += `<li class="nested-dropdown"><a href="#">${UI.escapeHtml(prog)} ▸</a><ul class="nested-dropdown-content">${links}</ul></li>`;
+                });
+                examItems += `<li class="nested-dropdown"><a href="#">${UI.escapeHtml(parentLevel)} ▸</a><ul class="nested-dropdown-content">${progHtml}</ul></li>`;
+            });
+            parts.push(
+                `<li class="dropdown"><a href="#portals">Examination ▾</a><ul class="dropdown-content">${examItems}</ul></li>`
+            );
         }
+
+        navContainer.innerHTML = parts.join('');
+    } catch (_err) {
+        navContainer.innerHTML = baseLinks.join('');
     }
 }
