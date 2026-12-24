@@ -1,0 +1,16 @@
+line-length = 120
+target-version = "py312"
+exclude = ["database/migrations", ".venv", "venv", "node_modules"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "SIM", "C4"]
+ignore = [
+    "E501",
+    "B008",
+    "S105",
+    "S106",
+    "S107",
+]
+
+[lint.per-file-ignores]
+"backend/python_service/tests/*" = ["S101", "S105", "S106"]
